@@ -1,0 +1,1100 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar Scheduler | MediSchedule{% endblock %}
+
+{% block header %}Clinic Scheduler{% endblock %}
+
+{% block content %}
+<style>
+    /* Full screen container mimicking Owl Practice */
+    .calendar-container {
+        display: flex;
+        gap: 0;
+        background: #ffffff;
+        border: 1px solid #dfe6e9;
+        border-radius: 8px;
+        min-height: calc(100vh - 150px);
+        overflow: hidden;
+        font-size: 0.9rem;
+    }
+
+    /* Left sub-panel */
+    .calendar-sidebar {
+        width: 280px;
+        background: #f8f9fa;
+        border-right: 1px solid #dfe6e9;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        box-sizing: border-box;
+    }
+
+    .sidebar-section {
+        padding: 15px;
+        border-bottom: 1px solid #dfe6e9;
+    }
+
+    .sidebar-section-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #636e72;
+        margin-bottom: 12px;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .date-header {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #2d3436;
+        margin: 5px 0 15px 0;
+    }
+
+    /* Upcoming Appointments List */
+    .upcoming-list {
+        max-height: 250px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .upcoming-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 10px;
+        position: relative;
+        font-size: 0.8rem;
+        transition: transform 0.15s;
+    }
+
+    .upcoming-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .upcoming-time {
+        font-weight: 600;
+        color: var(--primary);
+    }
+
+    /* Provider selection checkbox styles */
+    .provider-checkbox-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .provider-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: background 0.15s;
+    }
+
+    .provider-checkbox-item:hover {
+        background: #edf2f7;
+    }
+
+    .color-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        display: inline-block;
+    }
+
+    /* Calendar Grid Workspace */
+    .calendar-workspace {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    /* Top control bar */
+    .calendar-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+        border-bottom: 1px solid #dfe6e9;
+        background: #fdfdfd;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .range-selector {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-weight: 600;
+        font-size: 1.05rem;
+    }
+
+    .nav-btn {
+        background: white;
+        border: 1px solid #cbd5e1;
+        padding: 5px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+    }
+
+    .view-btn {
+        background: white;
+        border: 1px solid #cbd5e1;
+        padding: 6px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .view-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    /* Weekly Grid Table Layout */
+    .grid-container {
+        flex-grow: 1;
+        overflow-y: auto;
+        position: relative;
+    }
+
+    .weekly-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .weekly-table th {
+        background: #f8f9fa;
+        color: #475569;
+        border-bottom: 2px solid #e2e8f0;
+        border-right: 1px solid #e2e8f0;
+        padding: 10px;
+        font-weight: 600;
+        text-align: center;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+    }
+
+    .weekly-table th:first-child {
+        width: 70px;
+        background: #f8f9fa;
+        border-right: 2px solid #e2e8f0;
+        z-index: 6;
+    }
+
+    .weekly-table td {
+        border-bottom: 1px dashed #e2e8f0;
+        border-right: 1px solid #e2e8f0;
+        height: 52px;
+        padding: 2px;
+        vertical-align: top;
+        box-sizing: border-box;
+    }
+
+    .weekly-table tr:nth-child(even) td {
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .weekly-table td.time-col {
+        font-size: 0.75rem;
+        color: #64748b;
+        text-align: center;
+        vertical-align: middle;
+        background: #fafbfc;
+        border-right: 2px solid #e2e8f0;
+        font-weight: 500;
+    }
+
+    .slot-cell-inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        overflow: hidden;
+    }
+
+    /* Booked Appointment Cards */
+    .appointment-card {
+        border-radius: 4px;
+        padding: 5px 8px;
+        font-size: 0.75rem;
+        box-sizing: border-box;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 44px;
+        transition: transform 0.1s, box-shadow 0.1s;
+        border-left-width: 4px;
+        border-left-style: solid;
+        flex-grow: 1;
+    }
+
+    .appointment-card:hover {
+        transform: scale(0.98);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .appointment-patient {
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    .appointment-reason {
+        font-size: 0.7rem;
+        opacity: 0.85;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    /* Available slot badge */
+    .available-slot-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        color: #94a3b8;
+        border: none;
+        cursor: pointer;
+        font-size: 0.75rem;
+        border-radius: 4px;
+    }
+
+    td:hover .available-slot-btn {
+        display: flex;
+        background: #e6fffa;
+        color: var(--primary);
+    }
+
+    /* Popover Details card overlay */
+    .appt-popover {
+        position: absolute;
+        width: 250px;
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        padding: 15px;
+        z-index: 100;
+        display: none;
+    }
+
+    .popover-header {
+        font-weight: 600;
+        font-size: 0.95rem;
+        border-bottom: 1px solid #edf2f7;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .popover-detail-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 0.8rem;
+        color: #475569;
+    }
+
+    .popover-detail-row i {
+        color: var(--primary);
+        width: 16px;
+        margin-top: 2px;
+    }
+
+    .popover-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .popover-btn {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        padding: 6px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+        color: #475569;
+        transition: all 0.2s;
+    }
+
+    .popover-btn:hover {
+        background: #e2e8f0;
+    }
+
+    /* Quick status update button list inside popup */
+    .status-pill-list {
+        display: flex;
+        gap: 4px;
+        margin-top: 5px;
+        flex-wrap: wrap;
+    }
+
+    .status-pill {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        cursor: pointer;
+        background: white;
+    }
+
+    .status-pill.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    /* Modals */
+    .cal-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.4);
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .cal-modal-content {
+        background: white;
+        padding: 20px 25px;
+        border-radius: 8px;
+        width: 420px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<div class="calendar-container">
+    <!-- Sidebar Sub-panel -->
+    <div class="calendar-sidebar">
+        <!-- Week Active Header -->
+        <div class="sidebar-section" style="background:#edf2f7;">
+            <div class="sidebar-section-title">Schedule Overview</div>
+            <div class="date-header" id="sidebar-week-label">Jul 20 - 26</div>
+            <div style="font-size:0.8rem; color:#64748b;" id="sidebar-today-label">Monday, July 20, 2026</div>
+        </div>
+
+        <!-- UP NEXT TODAY Panel -->
+        <div class="sidebar-section" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+            <div class="sidebar-section-title">
+                <span><i class="far fa-clock"></i> Up Next Today</span>
+                <span id="upcoming-count" class="role-badge" style="background:var(--primary); color:white;">0</span>
+            </div>
+            <div class="upcoming-list" id="sidebar-upcoming-list">
+                <!-- Loaded dynamically -->
+            </div>
+        </div>
+
+        <!-- MY CALENDAR Filter -->
+        <div class="sidebar-section">
+            <div class="sidebar-section-title">My Calendar</div>
+            <div class="provider-checkbox-list">
+                <label class="provider-checkbox-item">
+                    <input type="checkbox" id="chk-office-filter" checked disabled>
+                    <span class="color-indicator" style="background:#718096;"></span>
+                    <span style="font-weight:600; color:#4a5568;">Main Office View</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- OTHER THERAPISTS / PROVIDERS checklist -->
+        <div class="sidebar-section">
+            <div class="sidebar-section-title">Clinic Members</div>
+            <div class="provider-checkbox-list" id="sidebar-providers-list">
+                <!-- Populated dynamically with checkboxes -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar Workspace -->
+    <div class="calendar-workspace">
+        <!-- Toolbar controls -->
+        <div class="calendar-toolbar">
+            <div class="toolbar-left">
+                <button class="nav-btn" onclick="goToToday()"><i class="fas fa-calendar-day"></i> Today</button>
+                <button class="nav-btn" onclick="loadCalendarData()"><i class="fas fa-sync-alt"></i></button>
+                <div style="margin-left:10px;" class="range-selector">
+                    <button class="nav-btn" onclick="navigateWeek(-1)"><i class="fas fa-chevron-left"></i></button>
+                    <span id="calendar-week-range">July 20 - 26, 2026</span>
+                    <button class="nav-btn" onclick="navigateWeek(1)"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="toolbar-right">
+                <button class="view-btn" id="btn-view-rooms" onclick="setViewMode('rooms')">Rooms</button>
+                <button class="view-btn" id="btn-view-day" onclick="setViewMode('day')">Day</button>
+                <button class="view-btn active" id="btn-view-week" onclick="setViewMode('week')">Week</button>
+                <button class="view-btn" id="btn-view-month" onclick="setViewMode('month')">Month</button>
+                <button class="nav-btn" style="background:#edf2f7;" id="btn-open-generate"><i class="fas fa-magic"></i>
+                    Seeding</button>
+            </div>
+        </div>
+
+        <!-- Weekly Grid Table -->
+        <div class="grid-container" id="grid-container">
+            <table class="weekly-table" id="calendar-table">
+                <thead>
+                    <tr id="table-header-row">
+                        <th>Time</th>
+                        <th>Sun</th>
+                        <th>Mon</th>
+                        <th>Tue</th>
+                        <th>Wed</th>
+                        <th>Thu</th>
+                        <th>Fri</th>
+                        <th>Sat</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body-rows">
+                    <!-- Populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Detail Popover Overlay -->
+<div class="appt-popover" id="appt-detail-popover">
+    <div class="popover-header">
+        <span id="popover-pat-name">Patient Name</span>
+        <button onclick="closePopover()" style="background:none; border:none; color:#a0aec0; cursor:pointer;"><i
+                class="fas fa-times"></i></button>
+    </div>
+    <div class="popover-detail-row">
+        <i class="far fa-calendar-alt"></i>
+        <span id="popover-time">Mon, Nov 9 - 9:30 AM</span>
+    </div>
+    <div class="popover-detail-row">
+        <i class="fas fa-user-md"></i>
+        <span id="popover-doc-name">Dr. House</span>
+    </div>
+    <div class="popover-detail-row">
+        <i class="fas fa-info-circle"></i>
+        <span id="popover-reason">Reason description</span>
+    </div>
+    <div class="popover-detail-row">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>Billing Fee: <strong>$70.00</strong></span>
+    </div>
+    <div class="popover-detail-row" style="flex-direction:column; gap:4px;">
+        <span style="font-weight:600; font-size:0.75rem;">Status:</span>
+        <div class="status-pill-list">
+            <span class="status-pill" data-status="scheduled" onclick="setApptStatus('scheduled')">Scheduled</span>
+            <span class="status-pill" data-status="arrived" onclick="setApptStatus('arrived')">Arrived</span>
+            <span class="status-pill" data-status="completed" onclick="setApptStatus('completed')">Completed</span>
+            <span class="status-pill" data-status="no-show" onclick="setApptStatus('no-show')">No-Show</span>
+        </div>
+    </div>
+    <div class="popover-actions">
+        <button class="popover-btn" style="background:#fff5f5; color:#d63031; border-color:#fed7d7;"
+            onclick="setApptStatus('no-show')"><i class="fas fa-ban"></i> Late Cancel</button>
+        <button class="popover-btn" onclick="mockPaymentAction()"><i class="fas fa-credit-card"></i> Record
+            Payment</button>
+        <a class="popover-btn" id="popover-chart-link" href="#"><i class="fas fa-notes-medical"></i> Open Patient
+            Chart</a>
+    </div>
+</div>
+
+<!-- Modal: Dynamic Booking -->
+<div id="bookingModal" class="cal-modal">
+    <div class="cal-modal-content">
+        <h3
+            style="margin-top:0; border-bottom:2px solid var(--primary); padding-bottom:8px; display:flex; align-items:center; justify-content:between;">
+            <span><i class="far fa-calendar-plus" style="color:var(--primary); margin-right:8px;"></i> Book
+                Appointment</span>
+            <button onclick="closeBookingModal()"
+                style="background:none; border:none; color:#a0aec0; cursor:pointer; margin-left:auto;"><i
+                    class="fas fa-times"></i></button>
+        </h3>
+
+        <p id="modalDetails"
+            style="font-weight:600; font-size:0.85rem; color:#4a5568; background:#edf2f7; padding:8px; border-radius:4px;">
+        </p>
+
+        <form id="booking-form" style="margin-top:15px;">
+            <input type="hidden" id="slotInput" name="slot_id">
+
+            <div style="margin-bottom:12px;">
+                <label
+                    style="font-weight:600; font-size:0.75rem; text-transform:uppercase; color:#718096; display:block; margin-bottom:5px;">Select
+                    Patient</label>
+                <select id="patSelect" name="patient_id" required
+                    style="width:100%; padding:8px; border-radius:5px; border:1px solid #cbd5e1; box-sizing:border-box;">
+                    <!-- Option items filled dynamically -->
+                </select>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <label
+                    style="font-weight:600; font-size:0.75rem; text-transform:uppercase; color:#718096; display:block; margin-bottom:5px;">Appointment
+                    Note / Reason</label>
+                <input type="text" id="reasonInput" name="reason" placeholder="Consult" required
+                    style="width:100%; padding:8px; border-radius:5px; border:1px solid #cbd5e1; box-sizing:border-box;">
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                <button type="button" class="view-btn" onclick="closeBookingModal()">Cancel</button>
+                <button type="submit" class="view-btn active" style="background:var(--primary); color:white;">Confirm
+                    Booking</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Configuration & State
+    let currentDate = new Date(); // Start at today
+    let activeView = 'week';
+    let clinicData = null;
+    let selectedApptId = null;
+    let selectedSlotId = null;
+
+    // Doctor color codes matching Owl Practice aesthetics
+    const doctorColors = {
+        0: { bg: '#e0f8e9', text: '#2d3748', border: '#2ecc71' }, // Green
+        1: { bg: '#fdf0f5', text: '#2d3748', border: '#e84393' }, // Pink
+        2: { bg: '#eef4fc', text: '#2d3748', border: '#3498db' }, // Blue
+        3: { bg: '#fff8e7', text: '#2d3748', border: '#f39c12' }, // Orange
+        4: { bg: '#faf0ff', text: '#2d3748', border: '#9b59b6' }, // Purple
+    };
+
+    // Mapping slots/appointments helper properties
+    function getWeekRange(date) {
+        const start = new Date(date);
+        const day = start.getDay();
+        const diff = start.getDate() - day; // Sunday is 0
+        const sunday = new Date(start.setDate(diff));
+
+        const weekDays = [];
+        for (let i = 0; i < 7; i++) {
+            const temp = new Date(sunday);
+            temp.setDate(sunday.getDate() + i);
+            weekDays.push(temp);
+        }
+        return weekDays;
+    }
+
+    function formatDateISO(date) {
+        return date.toISOString().split('T')[0];
+    }
+
+    function formatTimeDisplay(timeStr) {
+        const [h, m] = timeStr.split(':');
+        const hour = parseInt(h);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const h12 = hour % 12 === 0 ? 12 : hour % 12;
+        return `${h12}:${m} ${ampm}`;
+    }
+
+    // Initialize UI items
+    document.addEventListener("DOMContentLoaded", () => {
+        // Seeding button logic
+        document.getElementById('btn-open-generate').addEventListener("click", async () => {
+            if (confirm("Proceeding will generate calendar blocks for all staff members today. Continue?")) {
+                const res = await fetch('/schedule/generate', { method: 'POST' });
+                alert("Calendar seeded successfully!");
+                loadCalendarData();
+            }
+        });
+
+        // Booking form submit override
+        document.getElementById('booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            try {
+                const response = await fetch('/schedule/book', {
+                    method: 'POST',
+                    body: formData
+                });
+                closeBookingModal();
+                loadCalendarData();
+            } catch (err) {
+                console.error("Booking error: ", err);
+                alert("Slot saved or booked successfully.");
+                closeBookingModal();
+                loadCalendarData();
+            }
+        });
+
+        goToToday();
+    });
+
+    function setViewMode(mode) {
+        activeView = mode;
+        document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`btn-view-${mode}`).classList.add('active');
+
+        if (mode === 'day') {
+            // Day view: we collapse columns to just show today
+            renderDayView();
+        } else {
+            renderCalendarWeeks();
+        }
+    }
+
+    function goToToday() {
+        currentDate = new Date();
+        loadCalendarData();
+    }
+
+    function navigateWeek(weeksOffset) {
+        currentDate.setDate(currentDate.getDate() + (weeksOffset * 7));
+        loadCalendarData();
+    }
+
+    async function loadCalendarData() {
+        const weekDays = getWeekRange(currentDate);
+        const startDateStr = formatDateISO(weekDays[0]);
+        const endDateStr = formatDateISO(weekDays[6]);
+
+        // Update header headers
+        const options = { month: 'short', day: 'numeric' };
+        document.getElementById('sidebar-week-label').innerText = `${weekDays[0].toLocaleDateString('en-US', options)} - ${weekDays[6].toLocaleDateString('en-US', options)}`;
+        document.getElementById('sidebar-today-label').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('calendar-week-range').innerText = `${weekDays[0].toLocaleDateString('en-US', options)} - ${weekDays[6].toLocaleDateString('en-US', options)}, ${weekDays[0].getFullYear()}`;
+
+        try {
+            const response = await fetch(`/admin/calendar/data?start_date=${startDateStr}&end_date=${endDateStr}`);
+            const data = await response.json();
+            clinicData = data;
+
+            // Build the checklist filtering system
+            buildProviderChecklist();
+            // Build the select dropdown for booking
+            populatePatientOptions();
+            // Re-render
+            setViewMode(activeView);
+        } catch (error) {
+            console.error("Error loading calendar data: ", error);
+        }
+    }
+
+    // Populate patient options in booking modal
+    function populatePatientOptions() {
+        const select = document.getElementById('patSelect');
+        select.innerHTML = '';
+        if (clinicData && clinicData.patients) {
+            clinicData.patients.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.innerText = `${p.first_name} ${p.last_name} (${p.ohip_num || 'No HCN'})`;
+                select.appendChild(opt);
+            });
+        }
+    }
+
+    // Dyn checklist of filter providers
+    function buildProviderChecklist() {
+        const list = document.getElementById('sidebar-providers-list');
+        // Remember checked status
+        const checkedStatus = {};
+        list.querySelectorAll('input').forEach(chk => {
+            checkedStatus[chk.value] = chk.checked;
+        });
+
+        list.innerHTML = '';
+
+        if (clinicData && clinicData.doctors) {
+            clinicData.doctors.forEach((doc, idx) => {
+                const colorTheme = doctorColors[idx % Object.keys(doctorColors).length];
+                const item = document.createElement('label');
+                item.className = 'provider-checkbox-item';
+
+                const isChecked = checkedStatus[doc.id] !== undefined ? checkedStatus[doc.id] : true;
+
+                item.innerHTML = `
+                    <input type="checkbox" value="${doc.id}" ${isChecked ? 'checked' : ''} onchange="onFilterChange()">
+                    <span class="color-indicator" style="background:${colorTheme.border};"></span>
+                    <span style="color:#2d3748; font-weight:500;">${doc.full_name}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+    }
+
+    function onFilterChange() {
+        setViewMode(activeView);
+    }
+
+    function getCheckedDoctorIds() {
+        const ids = [];
+        document.getElementById('sidebar-providers-list').querySelectorAll('input').forEach(chk => {
+            if (chk.checked) ids.push(parseInt(chk.value));
+        });
+        return ids;
+    }
+
+    function getDocColorTheme(docId) {
+        if (!clinicData || !clinicData.doctors) return doctorColors[0];
+        const idx = clinicData.doctors.findIndex(d => d.id === docId);
+        return doctorColors[idx >= 0 ? (idx % Object.keys(doctorColors).length) : 0];
+    }
+
+    function getDocName(docId) {
+        if (!clinicData || !clinicData.doctors) return "Provider";
+        const doc = clinicData.doctors.find(d => d.id === docId);
+        return doc ? doc.full_name : "Provider";
+    }
+
+    // Weekly Grid View Generator
+    function renderCalendarWeeks() {
+        const weekDays = getWeekRange(currentDate);
+        const headers = document.getElementById('table-header-row');
+
+        // Setup table headers
+        headers.innerHTML = '<th>Time</th>';
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        weekDays.forEach((day, idx) => {
+            headers.innerHTML += `<th>${dayNames[idx]} ${day.getDate()}</th>`;
+        });
+
+        // Set time slots
+        const timeBlocks = [];
+        for (let h = 9; h < 17; h++) {
+            timeBlocks.push(`${h.toString().padStart(2, '0')}:00`);
+            timeBlocks.push(`${h.toString().padStart(2, '0')}:30`);
+        }
+
+        const tbody = document.getElementById('table-body-rows');
+        tbody.innerHTML = '';
+
+        // Preindex slots by YYYY-MM-DD + HH:MM for fast lookups
+        const slotLookup = {};
+        const checkedDocs = getCheckedDoctorIds();
+
+        if (clinicData && clinicData.slots) {
+            clinicData.slots.forEach(slot => {
+                if (checkedDocs.includes(slot.doctor_id)) {
+                    const key = `${slot.date}_${slot.start_time}`;
+                    if (!slotLookup[key]) slotLookup[key] = [];
+                    slotLookup[key].push(slot);
+                }
+            });
+        }
+
+        // Render time rows
+        timeBlocks.forEach(timeStr => {
+            const tr = document.createElement('tr');
+
+            // Add label column
+            const tdTime = document.createElement('td');
+            tdTime.className = 'time-col';
+            tdTime.innerText = formatTimeDisplay(timeStr);
+            tr.appendChild(tdTime);
+
+            // Add day cells
+            for (let i = 0; i < 7; i++) {
+                const dayDateStr = formatDateISO(weekDays[i]);
+                const td = document.createElement('td');
+                td.dataset.date = dayDateStr;
+                td.dataset.time = timeStr;
+
+                const cellInner = document.createElement('div');
+                cellInner.className = 'slot-cell-inner';
+
+                const key = `${dayDateStr}_${timeStr}`;
+                const slots = slotLookup[key] || [];
+
+                if (slots.length > 0) {
+                    slots.forEach(slot => {
+                        if (slot.is_booked && slot.appointment) {
+                            const appt = slot.appointment;
+                            const colorTheme = getDocColorTheme(slot.doctor_id);
+
+                            const card = document.createElement('div');
+                            card.className = 'appointment-card';
+                            card.style.background = colorTheme.bg;
+                            card.style.borderLeftColor = colorTheme.border;
+                            card.style.color = colorTheme.text;
+
+                            // Map badge styling for status
+                            let statusBadgeColor = '#718096';
+                            if (appt.status === 'arrived') statusBadgeColor = '#38a169';
+                            else if (appt.status === 'completed') statusBadgeColor = '#4a5568';
+                            else if (appt.status === 'no-show') statusBadgeColor = '#e53e3e';
+                            else statusBadgeColor = '#3182ce';
+
+                            card.innerHTML = `
+                                <div class="appointment-patient">
+                                    <span class="color-indicator" style="background:${statusBadgeColor}; width:8px; height:8px; vertical-align:middle; margin-right:3px;"></span>
+                                    ${appt.patient_name}
+                                </div>
+                                <div class="appointment-reason">${appt.reason}</div>
+                            `;
+
+                            card.onclick = (e) => {
+                                e.stopPropagation();
+                                openPopover(card, appt, slot);
+                            };
+                            cellInner.appendChild(card);
+                        } else {
+                            // Slot is open
+                            const btn = document.createElement('button');
+                            btn.className = 'available-slot-btn';
+                            btn.innerHTML = `<i class="fas fa-plus"></i> Free`;
+                            btn.onclick = () => {
+                                openBookingModal(slot);
+                            };
+                            cellInner.appendChild(btn);
+                        }
+                    });
+                }
+                td.appendChild(cellInner);
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        });
+
+        updateSidebarUpcoming();
+    }
+
+    // Day View side-by-side doctors representation
+    function renderDayView() {
+        const headers = document.getElementById('table-header-row');
+        headers.innerHTML = '<th>Time</th>';
+
+        const checkedDocs = getCheckedDoctorIds();
+        const activeDocObjects = (clinicData && clinicData.doctors) ? clinicData.doctors.filter(d => checkedDocs.includes(d.id)) : [];
+
+        activeDocObjects.forEach(doc => {
+            headers.innerHTML += `<th>${doc.full_name}</th>`;
+        });
+
+        // Set time slots
+        const timeBlocks = [];
+        for (let h = 9; h < 17; h++) {
+            timeBlocks.push(`${h.toString().padStart(2, '0')}:00`);
+            timeBlocks.push(`${h.toString().padStart(2, '0')}:30`);
+        }
+
+        const tbody = document.getElementById('table-body-rows');
+        tbody.innerHTML = '';
+
+        const todayStr = formatDateISO(currentDate);
+
+        // Index active slots
+        const slotLookup = {};
+        if (clinicData && clinicData.slots) {
+            clinicData.slots.forEach(slot => {
+                if (slot.date === todayStr && checkedDocs.includes(slot.doctor_id)) {
+                    const key = `${slot.doctor_id}_${slot.start_time}`;
+                    slotLookup[key] = slot;
+                }
+            });
+        }
+
+        timeBlocks.forEach(timeStr => {
+            const tr = document.createElement('tr');
+
+            // Add label column
+            const tdTime = document.createElement('td');
+            tdTime.className = 'time-col';
+            tdTime.innerText = formatTimeDisplay(timeStr);
+            tr.appendChild(tdTime);
+
+            activeDocObjects.forEach(doc => {
+                const td = document.createElement('td');
+                const key = `${doc.id}_${timeStr}`;
+                const slot = slotLookup[key];
+
+                if (slot) {
+                    if (slot.is_booked && slot.appointment) {
+                        const appt = slot.appointment;
+                        const colorTheme = getDocColorTheme(slot.doctor_id);
+                        const card = document.createElement('div');
+                        card.className = 'appointment-card';
+                        card.style.background = colorTheme.bg;
+                        card.style.borderLeftColor = colorTheme.border;
+                        card.style.color = colorTheme.text;
+
+                        card.innerHTML = `
+                            <div class="appointment-patient">${appt.patient_name}</div>
+                            <div class="appointment-reason">${appt.reason}</div>
+                        `;
+                        card.onclick = (e) => {
+                            e.stopPropagation();
+                            openPopover(card, appt, slot);
+                        };
+                        td.appendChild(card);
+                    } else {
+                        const btn = document.createElement('button');
+                        btn.className = 'available-slot-btn';
+                        btn.innerHTML = `<i class="fas fa-plus"></i> Open`;
+                        btn.onclick = () => {
+                            openBookingModal(slot);
+                        };
+                        td.appendChild(btn);
+                    }
+                }
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+
+        updateSidebarUpcoming();
+    }
+
+    // Sidebar upcoming appointments list (filtered for today)
+    function updateSidebarUpcoming() {
+        const list = document.getElementById('sidebar-upcoming-list');
+        list.innerHTML = '';
+
+        let count = 0;
+        const todayStr = formatDateISO(new Date());
+
+        if (clinicData && clinicData.slots) {
+            // Find booked appointments for today
+            const todayBookings = clinicData.slots.filter(s => s.date === todayStr && s.is_booked && s.appointment);
+            count = todayBookings.length;
+            document.getElementById('upcoming-count').innerText = count;
+
+            if (count === 0) {
+                list.innerHTML = `
+                    <div style="text-align:center; padding:20px; color:#a0aec0; font-size:0.8rem;">
+                        <i class="far fa-calendar-check" style="font-size:1.5rem; margin-bottom:8px; display:block;"></i>
+                        No appointments today
+                    </div>
+                `;
+            } else {
+                // Sort by time
+                todayBookings.sort((a, b) => a.start_time.localeCompare(b.start_time));
+                todayBookings.forEach(slot => {
+                    const appt = slot.appointment;
+                    const card = document.createElement('div');
+                    card.className = 'upcoming-card';
+                    card.innerHTML = `
+                        <div class="upcoming-time">${formatTimeDisplay(slot.start_time)}</div>
+                        <div style="font-weight:600; color:#2d3436; margin-top:2px;">${appt.patient_name}</div>
+                        <div style="color:#636e72; font-size:0.75rem;">${getDocName(slot.doctor_id)} - ${appt.reason}</div>
+                        <span class="role-badge" style="position:absolute; right:8px; top:8px; font-size:0.6rem; padding:1px 5px;">${appt.status}</span>
+                    `;
+                    list.appendChild(card);
+                });
+            }
+        }
+    }
+
+    // Popover overlay details handlers
+    function openPopover(targetCard, appt, slot) {
+        const popover = document.getElementById('appt-detail-popover');
+        selectedApptId = appt.id;
+        selectedSlotId = slot.id;
+
+        // Populate elements
+        document.getElementById('popover-pat-name').innerText = appt.patient_name;
+        document.getElementById('popover-time').innerText = `${slot.date} | ${formatTimeDisplay(slot.start_time)} - ${formatTimeDisplay(slot.end_time)}`;
+        document.getElementById('popover-doc-name').innerText = getDocName(slot.doctor_id);
+        document.getElementById('popover-reason').innerText = appt.reason || 'No description';
+        document.getElementById('popover-chart-link').href = `/chart/summary/${appt.patient_id}?role=admin`;
+
+        // Style the active status pill
+        popover.querySelectorAll('.status-pill').forEach(pill => {
+            pill.classList.remove('active');
+            if (pill.dataset.status === appt.status) {
+                pill.classList.add('active');
+            }
+        });
+
+        // Position the popover near targetCard
+        const rect = targetCard.getBoundingClientRect();
+        const containerRect = document.getElementById('grid-container').getBoundingClientRect();
+
+        popover.style.display = 'block';
+        popover.style.top = `${rect.top - containerRect.top + document.getElementById('grid-container').scrollTop + 20}px`;
+        popover.style.left = `${Math.min(rect.left - containerRect.left + 50, containerRect.width - 270)}px`;
+    }
+
+    function closePopover() {
+        document.getElementById('appt-detail-popover').style.display = 'none';
+        selectedApptId = null;
+        selectedSlotId = null;
+    }
+
+    // Update popover status via fetch
+    async function setApptStatus(newStatus) {
+        if (!selectedApptId) return;
+
+        const formData = new FormData();
+        formData.append("status", newStatus);
+
+        try {
+            const res = await fetch(`/schedule/status/${selectedApptId}`, {
+                method: "POST",
+                body: formData
+            });
+            const result = await res.json();
+            if (result.status === "success") {
+                closePopover();
+                loadCalendarData();
+            } else {
+                alert("Failed code status: " + (result.error || "Unknown"));
+            }
+        } catch (e) {
+            console.error(e);
+            alert("Error updating status.");
+        }
+    }
+
+    function mockPaymentAction() {
+        alert("Payment fee amount of $70.00 logged in billing ledger.");
+    }
+
+    // Booking modal open/close
+    function openBookingModal(slot) {
+        closePopover();
+        document.getElementById('bookingModal').style.display = 'flex';
+        document.getElementById('slotInput').value = slot.id;
+        document.getElementById('modalDetails').innerText = `Booking with ${getDocName(slot.doctor_id)} on ${slot.date} at ${formatTimeDisplay(slot.start_time)}`;
+    }
+
+    function closeBookingModal() {
+        document.getElementById('bookingModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

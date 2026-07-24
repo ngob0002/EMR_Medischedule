@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Billing | MediSchedule{% endblock %}
+
+{% block header %}
+<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+    <span><i class="fas fa-file-invoice-dollar"></i> Billing Dashboard</span>
+    <a href="/schedule?role={{ role }}" style="font-size:0.8rem; color:#636e72; text-decoration:none;">
+        <i class="fas fa-arrow-left"></i> Back to Schedule
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #2b6a86;
+        --dark: #2d3436;
+        --bg: #f4f6f8;
+    }
+
+    .card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th {
+        text-align: left;
+        padding: 12px;
+        border-bottom: 2px solid #eee;
+        color: #b2bec3;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+    }
+
+    td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        color: var(--dark);
+    }
+
+    .status {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .status.ready {
+        background: #ffeaa7;
+        color: #d35400;
+    }
+
+    .status.submitted {
+        background: #55efc4;
+        color: #2b6a86;
+    }
+
+    .btn {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+</style>
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <div style="font-size:0.9rem; color:#636e72;">Total Unbilled (Ready)</div>
+            <div style="font-size:1.8rem; font-weight:600; color:var(--dark);">${{ "%.2f"|format(total_unbilled) }}
+            </div>
+        </div>
+        <form action="/billing/submit" method="POST">
+            <button class="btn">
+                <i class="fas fa-paper-plane"></i> Submit Batch to OHIP
+            </button>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Patient</th>
+                <th>Service Code</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bill in bills %}
+            <tr>
+                <td>{{ bill.date_of_service.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    {% if bill.patient %}
+                    <strong>{{ bill.patient.last_name }}, {{ bill.patient.first_name }}</strong>
+                    <br><span style="font-size:0.8rem; color:#999;">{{ bill.patient.ohip_num }}</span>
+                    {% else %}
+                    Unknown
+                    {% endif %}
+                </td>
+                <td>
+                    {% for item in bill.items %}
+                    <span style="background:#eee; padding:2px 6px; border-radius:4px;">{{ item.code }}</span>
+                    {% endfor %}
+                </td>
+                <td>${{ "%.2f"|format(bill.total_amount) }}</td>
+                <td>
+                    <span class="status {{ bill.status }}">{{ bill.status }}</span>
+                </td>
+                <td>
+                    <a href="/chart/{{ bill.patient_id }}" style="color:var(--primary); text-decoration:none;">View
+                        Chart</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center; padding:30px; color:#ccc;">No claims found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+</table>
+</div>
+{% endblock %}

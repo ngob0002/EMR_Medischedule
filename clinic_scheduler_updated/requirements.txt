@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-dotenv
+redis
+twilio
+celery
+apscheduler
+python-multipart

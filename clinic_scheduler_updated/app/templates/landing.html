@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediSchedule — Clinical Suite</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link href="/static/css/app.css" rel="stylesheet">
+    <style>
+        .entry { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+        .entry-brand {
+            background: radial-gradient(900px 500px at 30% 20%, #1a3450 0%, transparent 60%), var(--ink);
+            color: #fff; padding: 56px 60px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .entry-mark { display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; }
+        .entry-mark .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--clinical); box-shadow: 0 0 0 5px rgba(43,106,134,.28); }
+        .entry-headline { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; line-height: 1.12; letter-spacing: -.02em; max-width: 12ch; }
+        .entry-headline span { color: #7fb4cc; }
+        .entry-status { font-family: var(--font-mono); font-size: .8rem; color: #7f95ac; letter-spacing: .02em; }
+        .entry-status b { color: var(--ok); font-weight: 500; }
+        .entry-doors { display: flex; align-items: center; justify-content: center; padding: 40px; }
+        .doors { width: 100%; max-width: 340px; }
+        .doors h2 { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); margin: 0 0 4px; }
+        .doors p { color: var(--muted); font-size: .9rem; margin: 0 0 26px; }
+        .door {
+            display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+            padding: 16px 18px; margin-bottom: 12px; border: 1px solid var(--line-strong);
+            border-radius: var(--r); background: var(--surface); cursor: pointer; text-decoration: none; color: var(--text);
+            transition: border-color .12s, box-shadow .12s, transform .06s;
+        }
+        .door:hover { border-color: var(--clinical); box-shadow: var(--shadow); transform: translateY(-1px); }
+        .door .ic { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; background: var(--clinical-tint); color: var(--clinical-strong); font-size: 1.05rem; }
+        .door .lbl b { display: block; font-size: .98rem; }
+        .door .lbl span { font-size: .8rem; color: var(--muted); }
+        .door .go { margin-left: auto; color: var(--faint); }
+        @media (max-width: 820px) { .entry { grid-template-columns: 1fr; } .entry-brand { padding: 40px; } }
+    </style>
+</head>
+
+<body>
+    <div class="entry">
+        <section class="entry-brand">
+            <div class="entry-mark"><span class="dot"></span> MediSchedule</div>
+            <h1 class="entry-headline">One record, <span>from referral to claim.</span></h1>
+            <div class="entry-status">PHIPA audit trail &nbsp;·&nbsp; <b>active</b> &nbsp;·&nbsp; v2.0</div>
+        </section>
+
+        <section class="entry-doors">
+            <div class="doors">
+                <h2>Sign in</h2>
+                <p>Choose how you're joining today.</p>
+
+                <a class="door" href="/login">
+                    <span class="ic"><i class="fas fa-user-md"></i></span>
+                    <span class="lbl"><b>Staff sign in</b><span>Providers, nurses, admin</span></span>
+                    <span class="go"><i class="fas fa-arrow-right"></i></span>
+                </a>
+
+                <a class="door" href="/portal/login">
+                    <span class="ic"><i class="fas fa-heart-pulse"></i></span>
+                    <span class="lbl"><b>Patient portal</b><span>Book visits, view your record</span></span>
+                    <span class="go"><i class="fas fa-arrow-right"></i></span>
+                </a>
+            </div>
+        </section>
+    </div>
+</body>
+
+</html>

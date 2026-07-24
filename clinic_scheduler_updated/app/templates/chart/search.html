@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Chart Search | MediSchedule{% endblock %}
+
+{% block header %}EMR Chart Search{% endblock %}
+
+{% block content %}
+<style>
+    .search-card {
+        background: white;
+        border: 1px solid #dfe6e9;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .form-group {
+        display: flex;
+        gap: 10px;
+    }
+
+    .form-control {
+        flex: 1;
+        padding: 12px 18px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+        border-color: var(--primary);
+    }
+
+    .btn-search {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 0 25px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.2s;
+    }
+
+    .btn-search:hover {
+        background: #009d7d;
+    }
+
+    .patients-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border: 1px solid #dfe6e9;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-top: 15px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.01);
+    }
+
+    .patients-table th,
+    .patients-table td {
+        padding: 14px 18px;
+        text-align: left;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .patients-table th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #475569;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+    }
+
+    .patients-table tr:hover td {
+        background: #fdfdfd;
+    }
+
+    .chart-badge {
+        background: #edf2f7;
+        color: #4a5568;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-family: monospace;
+        font-weight: 600;
+        font-size: 0.8rem;
+    }
+
+    .chart-action-btn {
+        background: #edf2f7;
+        color: #2d3748;
+        border: 1px solid #cbd5e1;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .chart-action-btn:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+</style>
+
+<div class="search-card">
+    <h3 style="margin-top:0; color:#2d3436; text-transform:none; font-size:1.1rem; letter-spacing:0; font-weight:600;">
+        <i class="fas fa-search" style="color:var(--primary); margin-right:8px;"></i> Lookup EMR Patient Chart
+    </h3>
+    <form method="GET" action="/chart/search" class="form-group">
+        <input type="hidden" name="role" value="{{ role }}">
+        <input type="text" name="query" class="form-control"
+            placeholder="Search by patient name, chart number (e.g. CH-2026-0001), or Ministry Health Card Number..."
+            value="{{ query }}">
+        <button type="submit" class="btn-search">
+            <i class="fas fa-search"></i> Search
+        </button>
+    </form>
+</div>
+
+<div class="search-card" style="padding: 0; overflow: hidden;">
+    <table class="patients-table">
+        <thead>
+            <tr>
+                <th>Chart Number</th>
+                <th>Patient Name</th>
+                <th>DOB</th>
+                <th>Contact Phone</th>
+                <th>Health Card (HCN)</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for patient in patients %}
+            <tr>
+                <td>
+                    <span class="chart-badge">{{ patient.formatted_chart_number }}</span>
+                </td>
+                <td>
+                    <strong style="color: #2d3748;">{{ patient.last_name }}, {{ patient.first_name }}</strong>
+                </td>
+                <td>{{ patient.dob or 'N/A' }}</td>
+                <td>{{ patient.phone or 'N/A' }}</td>
+                <td>
+                    {% if patient.ohip_num %}
+                    <code>{{ patient.ohip_num }}{% if patient.ohip_ver %}-{{ patient.ohip_ver }}{% endif %}</code>
+                    {% else %}
+                    <span style="color:#a0aec0; font-style:italic;">None</span>
+                    {% endif %}
+                </td>
+                <td style="text-align: right;">
+                    <a href="/chart/{{ patient.id }}?role={{ role }}" class="chart-action-btn">
+                        <i class="fas fa-folder-open"></i> Open Chart
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 40px; color: #a0aec0;">
+                    <i class="fas fa-folder-open" style="font-size: 2.5rem; margin-bottom: 12px; display: block;"></i>
+                    No patient charts match the search criteria.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Real-time client side lookup matching rows instantly if they exist in DOM
+    const searchInput = document.querySelector('.form-control');
+    searchInput.addEventListener('input', function (e) {
+        const val = e.target.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.patients-table tbody tr');
+
+        rows.forEach(row => {
+            if (row.cells.length < 6) return; // Skip no results row
+            const text = row.innerText.toLowerCase();
+            if (text.includes(val)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

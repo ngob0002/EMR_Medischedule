@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient portal — MediSchedule</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link href="/static/css/app.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-brand"><span class="dot"></span> MediSchedule</div>
+            <p class="auth-sub">Patient portal</p>
+
+            {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
+
+            <form action="/portal/login" method="POST">
+                <div class="field">
+                    <label for="ohip">Health card number</label>
+                    <input id="ohip" class="data" type="text" name="ohip" inputmode="numeric" placeholder="1234567890" required>
+                </div>
+                <div class="field">
+                    <label for="dob">Date of birth</label>
+                    <input id="dob" type="date" name="dob" required>
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">View my record</button>
+            </form>
+
+            <div class="auth-foot">For a medical emergency, call 911.</div>
+        </div>
+    </div>
+</body>
+
+</html>

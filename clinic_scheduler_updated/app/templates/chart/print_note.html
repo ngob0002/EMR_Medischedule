@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Print Note</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 40px;
+            color: #2d3436;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .clinic-info {
+            font-size: 0.9rem;
+        }
+
+        .patient-info {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .label {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            color: #636e72;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .content {
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .footer {
+            margin-top: 50px;
+            border-top: 1px solid #ccc;
+            padding-top: 10px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        @media print {
+            body {
+                padding: 0;
+            }
+
+            button {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body onload="window.print()">
+
+    <div class="header">
+        <div class="clinic-info">
+            <strong>MediSchedule Clinic</strong><br>
+            123 Medical Drive, Toronto, ON<br>
+            Phone: (416) 555-0199
+        </div>
+        <div class="patient-info">
+            {{ patient.last_name }}, {{ patient.first_name }}<br>
+            HCN: {{ patient.ohip_num }}<br>
+            DOB: {{ patient.dob or 'N/A' }}
+        </div>
+    </div>
+
+    <h2 style="text-align: center; margin-bottom: 30px;">Clinical Encounter Note</h2>
+    <div style="text-align: center; color: #636e72; margin-bottom: 30px;">Date of Service: {{
+        note.date.strftime('%Y-%m-%d') }}</div>
+
+    <div class="section">
+        <span class="label">Subjective</span>
+        <div class="content">{{ note.subjective }}</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Objective</span>
+        <div class="content">{{ note.objective }}</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Assessment</span>
+        <div class="content">{{ note.assessment }}</div>
+    </div>
+
+    <div class="section">
+        <span class="label">Plan</span>
+        <div class="content">{{ note.plan }}</div>
+    </div>
+
+    <div class="footer">
+        <div>
+            Electronically Signed by: <strong>{{ author.full_name or 'Dr. Unknown' }}</strong><br>
+            Date: {{ note.date.strftime('%Y-%m-%d %H:%M') }}
+        </div>
+        <div>
+            Page 1 of 1
+        </div>
+    </div>
+
+</body>
+
+</html>

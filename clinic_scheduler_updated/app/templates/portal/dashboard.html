@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}My Health | MediSchedule{% endblock %}
+
+{% block header %}
+<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+    <span><i class="fas fa-heartbeat"></i> My Health Dashboard</span>
+    <span style="font-size:0.9rem; color:#636e72;">Welcome, {{ patient.first_name }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .dash-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        transition: 0.2s;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2d3436;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .action-btn {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        background: #2b6a86;
+        color: white;
+        text-align: center;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        margin-top: 15px;
+    }
+
+    .empty-state {
+        text-align: center;
+        color: #b2bec3;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border: 1px dashed #dfe6e9;
+    }
+</style>
+
+<div class="dash-grid">
+    <!-- Appointments -->
+    <div class="card">
+        <div class="card-title"><i class="far fa-calendar-alt" style="color:#2b6a86;"></i> Upcoming Appointments</div>
+
+        {% if appointments %}
+        <div style="display:flex; flex-direction:column; gap:15px; margin-bottom:15px;">
+            {% for appt in appointments %}
+            <div
+                style="padding:15px; border:1px solid #dfe6e9; border-radius:8px; display:flex; justify-content:space-between; align-items:center; background:#fafbfc;">
+                <div>
+                    <div style="font-weight:600; color:#2d3436;">{{ appt.doctor.full_name if appt.doctor else "Dr. Admin"
+                        }}</div>
+                    <div style="font-size:0.85rem; color:#636e72; margin-top:2px;">
+                        <i class="far fa-clock"></i> {{ appt.start_time.strftime('%b %d, %Y at %I:%M %p') if
+                        appt.start_time else "TBD" }}
+                    </div>
+                    <div style="font-size:0.8rem; color:#b2bec3; margin-top:2px;">Reason: {{ appt.reason }}</div>
+                </div>
+                <div>
+                    <button
+                        onclick="window.open('/video/{{ appt.id }}?role=patient', 'MediVideo', 'width=1000,height=800')"
+                        class="action-btn"
+                        style="margin-top:0; padding:8px 16px; background:#2b6a86; font-size:0.85rem; border:none; cursor:pointer;">
+                        <i class="fas fa-video"></i> Join Visit
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="far fa-calendar-times" style="font-size:2rem; margin-bottom:10px;"></i>
+            <p>No upcoming appointments.</p>
+        </div>
+        {% endif %}
+
+        <a href="/portal/book" class="action-btn">Book New Appointment</a>
+    </div>
+
+    <!-- Results/Documents -->
+    <div class="card">
+        <div class="card-title"><i class="fas fa-file-medical" style="color:#d63031;"></i> Recent Results</div>
+
+        <div class="empty-state">
+            <p>No new lab results or documents.</p>
+        </div>
+
+        <a href="#" style="display:block; text-align:center; margin-top:15px; color:#2b6a86; text-decoration:none;">View
+            All History</a>
+    </div>
+
+    <!-- Profile/Quick Actions -->
+    <div class="card">
+        <div class="card-title"><i class="fas fa-user-circle" style="color:#6c5ce7;"></i> My Profile</div>
+        <p><strong>OHIP:</strong> {{ patient.ohip_num }}</p>
+        <p><strong>Primary Care:</strong> {{ patient.primary_care_provider or 'Not Assigned' }}</p>
+        <p><strong>Phone:</strong> {{ patient.phone or 'N/A' }}</p>
+
+        <a href="/portal/profile" style="color:#636e72; font-size:0.9rem;">Edit Contact Info</a>
+    </div>
+</div>
+{% endblock %}

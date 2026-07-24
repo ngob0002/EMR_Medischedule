@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chart: {{ patient.last_name }}, {{ patient.first_name }}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="/static/css/app.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2b6a86;
+            --dark: #12243b;
+            --bg: #eceff3;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background: var(--bg);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            border-bottom: 1px solid #dfe6e9;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pt-banner {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .pt-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .pt-meta {
+            font-size: 0.85rem;
+            color: #636e72;
+        }
+
+        /* Layout */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr 350px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Panels */
+        .panel-left {
+            background: #fff;
+            border-right: 1px solid #eee;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .panel-center {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .panel-right {
+            background: #fff;
+            border-left: 1px solid #eee;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Widgets */
+        .widget {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+        }
+
+        h3 {
+            margin-top: 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: #b2bec3;
+            letter-spacing: 1px;
+        }
+
+        /* Note Editor */
+        .note-editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .soap-section {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .soap-label {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        textarea.soap-input {
+            width: 100%;
+            border: none;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            background: transparent;
+        }
+
+        /* Tags */
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #eee;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 5px;
+        }
+
+        .tag.alert {
+            background: #fab1a0;
+            color: #d63031;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="navbar">
+        <div class="pt-banner">
+            <div
+                style="width: 40px; height: 40px; background: #dfe6e9; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-user"></i>
+            </div>
+            <div>
+                <div class="pt-name">{{ patient.last_name }}, {{ patient.first_name }}</div>
+                <div class="pt-meta" style="display: flex; align-items: center; gap: 8px;">
+                    <span class="data" style="font-weight: 600; color: var(--primary);">Chart: {{ patient.formatted_chart_number
+                        }}</span>
+                    <span>|</span>
+                    <span>DOB: {{ patient.dob or 'N/A' }}</span>
+                    <span>|</span>
+                    <span class="data">HCN: {{ patient.ohip_num }}{% if patient.ohip_ver %}-{{ patient.ohip_ver }}{% endif %}</span>
+                    {% if ohip_validation %}
+                    {% if ohip_validation.valid %}
+                    <span
+                        style="background:#1f7a5a; color:white; padding:2px 6px; border-radius:4px; font-size:0.75rem; font-weight:600; display: inline-flex; align-items: center; gap: 4px;"><i
+                            class="fas fa-check-circle"></i> Ministry Verified</span>
+                    {% else %}
+                    <span
+                        style="background:#b53225; color:white; padding:2px 6px; border-radius:4px; font-size:0.75rem; font-weight:600; display: inline-flex; align-items: center; gap: 4px;"
+                        title="{{ ohip_validation.reason }}"><i class="fas fa-exclamation-circle"></i> Unverified ({{
+                        ohip_validation.reason }})</span>
+                    {% endif %}
+                    {% endif %}
+                    <span>|</span>
+                    <span>P: {{ patient.phone }}</span>
+                </div>
+            </div>
+        </div>
+        <a href="{% if role == 'admin' %}/admin/dashboard?role=admin{% else %}/schedule?role=doctor{% endif %}"
+            style="text-decoration: none; color: #636e72;"><i class="fas fa-times"></i> Close Chart</a>
+    </div>
+
+    <div class="chart-grid">
+        <!-- LEFT: Summary -->
+        <div class="panel-left">
+            <div class="widget">
+                <h3>Warnings</h3>
+                <span class="tag alert">Latex Allergy</span>
+                <span class="tag alert">Fall Risk</span>
+            </div>
+
+            <div class="widget">
+                <h3>Active Problems</h3>
+                <ul style="padding-left: 20px; margin: 0; color: #2d3436; font-size: 0.9rem;">
+                    <li>Hypertension</li>
+                    <li>T2 Diabetes</li>
+                </ul>
+            </div>
+
+            <div class="widget">
+                <h3>Medications</h3>
+                <ul style="padding-left: 20px; margin: 0; color: #2d3436; font-size: 0.9rem;">
+                    <li>Metformin 500mg BID</li>
+                    <li>Ramipril 5mg OD</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- CENTER: Timeline / Notes -->
+        <div class="panel-center">
+            <!-- Referral Context -->
+            {% if referral %}
+            <div class="widget" style="border-left: 4px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between;">
+                    <strong><i class="fas fa-file-medical"></i> Referral Content</strong>
+                    <a href="{{ referral.file_path }}" target="_blank" style="color: var(--primary);">View PDF</a>
+                </div>
+                <p style="font-size: 0.9rem; color: #636e72; margin-bottom: 0;">Received from {{ referral.sender }} on
+                    {{ referral.received_at.strftime('%Y-%m-%d') }}</p>
+            </div>
+            {% endif %}
+
+            <h3>Past Encounters</h3>
+            {% for note in notes %}
+            <div class="widget" style="cursor: pointer; transition: 0.2s;"
+                onclick="openNoteView('{{ note.date.strftime('%Y-%m-%d') }}', `{{ note.subjective }}`, `{{ note.objective }}`, `{{ note.assessment }}`, `{{ note.plan }}`, {{ note.id }})">
+                <div style="font-weight: 600; display:flex; justify-content:space-between; align-items:center;">
+                    <span>{{ note.date.strftime('%Y-%m-%d') }} - Progress Note</span>
+                    <i class="fas fa-chevron-right" style="color:#dfe6e9;"></i>
+                </div>
+                <p style="color: #636e72; font-size: 0.9rem; margin:5px 0 0 0;">
+                    <span style="font-weight:600;">A:</span> {{ note.assessment or 'No assessment' }}
+                </p>
+            </div>
+            {% else %}
+            <p style="color: #b2bec3; text-align: center;">No clinical history.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Note View Modal -->
+        <div id="noteModal"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
+            <div
+                style="background:white; width:600px; max-height:80vh; border-radius:8px; display:flex; flex-direction:column; overflow:hidden;">
+                <div
+                    style="padding:15px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; background:#f9f9f9;">
+                    <h3 style="margin:0; color:#2d3436;" id="noteDateTitle">Note Details</h3>
+                    <button onclick="document.getElementById('noteModal').style.display='none'"
+                        style="border:none; background:none; cursor:pointer; font-size:1.2rem;">&times;</button>
+                </div>
+                <div style="padding:20px; overflow-y:auto; flex:1;">
+                    <div style="margin-bottom:15px;">
+                        <strong style="color:var(--primary); display:block; margin-bottom:5px;">Subjective</strong>
+                        <p id="viewS" style="margin:0; color:#2d3436; white-space:pre-wrap;"></p>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <strong style="color:var(--primary); display:block; margin-bottom:5px;">Objective</strong>
+                        <p id="viewO" style="margin:0; color:#2d3436; white-space:pre-wrap;"></p>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <strong style="color:var(--primary); display:block; margin-bottom:5px;">Assessment</strong>
+                        <p id="viewA" style="margin:0; color:#2d3436; white-space:pre-wrap;"></p>
+                    </div>
+                    <div style="margin-bottom:15px;">
+                        <strong style="color:var(--primary); display:block; margin-bottom:5px;">Plan</strong>
+                        <p id="viewP" style="margin:0; color:#2d3436; white-space:pre-wrap;"></p>
+                    </div>
+                </div>
+                <div
+                    style="padding:15px; border-top:1px solid #eee; background:#f9f9f9; display:flex; justify-content:flex-end; gap:10px;">
+                    <button id="btnPrint"
+                        style="padding:8px 15px; border:1px solid #dfe6e9; background:white; border-radius:4px; cursor:pointer;">Print</button>
+                    <button id="btnFax" onclick="sendFax()"
+                        style="padding:8px 15px; border:none; background:#2b6a86; color:white; border-radius:4px; cursor:pointer;">
+                        <i class="fas fa-fax"></i> Fax to Provider
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let currentNoteId = null;
+
+            function openNoteView(date, s, o, a, p, id) {
+                currentNoteId = id;
+                document.getElementById('noteDateTitle').innerText = "Note: " + date;
+                document.getElementById('viewS').innerText = s;
+                document.getElementById('viewO').innerText = o;
+                document.getElementById('viewA').innerText = a;
+                document.getElementById('viewP').innerText = p;
+                document.getElementById('noteModal').style.display = 'flex';
+
+                // Reset Fax Button
+                const btn = document.getElementById('btnFax');
+                btn.innerHTML = '<i class="fas fa-fax"></i> Fax to Provider';
+                btn.style.background = '#2b6a86';
+                btn.disabled = false;
+
+                // Configure Print Button
+                document.getElementById('btnPrint').onclick = function () {
+                    window.open('/chart/print/' + id, '_blank');
+                };
+            }
+
+            async function sendFax() {
+                if (!currentNoteId) return;
+
+                const btn = document.getElementById('btnFax');
+                btn.innerText = "Sending...";
+                btn.disabled = true;
+                btn.style.background = "#8a97a6";
+
+                const formData = new FormData();
+                formData.append('note_id', currentNoteId);
+                formData.append('recipient', 'Dr. External (Referring MD)');
+
+                try {
+                    const response = await fetch('/chart/fax', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const result = await response.json();
+
+                    if (result.status === 'sent') {
+                        btn.innerHTML = '<i class="fas fa-check"></i> Sent!';
+                        btn.style.background = '#1f7a5a';
+                        setTimeout(() => { document.getElementById('noteModal').style.display = 'none'; }, 1000);
+                    } else {
+                        alert('Error sending fax');
+                    }
+                } catch (e) {
+                    alert('Connection error');
+                }
+            }
+        </script>
+
+        <!-- RIGHT: New Note (SOAP) -->
+        <div class="panel-right">
+            {% if role == 'admin' %}
+            <div
+                style="padding: 15px; background: #f8f9fa; border-bottom: 1px solid #ddd; font-weight: 600; color: #636e72;">
+                Current Encounter (Restricted)
+            </div>
+            <div
+                style="padding: 30px; text-align: center; color: #a0aec0; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 15px; background: #fafbfc;">
+                <div
+                    style="width: 60px; height: 60px; background: #fee2e2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+                    <i class="fas fa-user-lock"></i>
+                </div>
+                <div style="font-weight: 600; color: #475569; font-size: 0.95rem;">Provider Only Access</div>
+                <p style="font-size: 0.8rem; line-height: 1.4; margin: 0 10px;">Clinical SOAP encounter entries and
+                    signatures are restricted to licensed providers. Admins have demographic and billing access only.
+                </p>
+            </div>
+            {% else %}
+            <div style="padding: 15px; background: #f8f9fa; border-bottom: 1px solid #ddd; font-weight: 600;">
+                Current Encounter
+            </div>
+            <form action="/chart/{{ patient.id }}/note" method="POST" class="note-editor">
+                <div class="soap-section" style="flex: 1;">
+                    <label class="soap-label">S: Subjective</label>
+                    <textarea name="subjective" class="soap-input" placeholder="Patient complaints..."
+                        rows="4"></textarea>
+                </div>
+                <div class="soap-section" style="flex: 1;">
+                    <label class="soap-label">O: Objective</label>
+                    <textarea name="objective" class="soap-input" placeholder="Vitals, Exam..." rows="4"></textarea>
+                </div>
+                <div class="soap-section" style="flex: 1;">
+                    <label class="soap-label">A: Assessment</label>
+                    <textarea name="assessment" class="soap-input" placeholder="Diagnosis..." rows="4"></textarea>
+                </div>
+                <div class="soap-section" style="flex: 1;">
+                    <label class="soap-label">P: Plan</label>
+                    <textarea name="plan" class="soap-input" placeholder="Meds, Follow-up..." rows="4"></textarea>
+                </div>
+                <div style="padding: 20px; display:flex; gap:10px;">
+                    <button name="action" value="draft"
+                        style="flex:1; padding: 12px; background: #b2bec3; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                        Save Draft
+                    </button>
+                    <button name="action" value="sign"
+                        style="flex:1; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">
+                        Sign & Bill
+                    </button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+
+</html>

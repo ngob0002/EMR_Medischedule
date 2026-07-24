@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff sign in — MediSchedule</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link href="/static/css/app.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="auth-page">
+        <div class="auth-card">
+            <div class="auth-brand"><span class="dot"></span> MediSchedule</div>
+            <p class="auth-sub">Staff sign in</p>
+
+            {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
+
+            <form action="/login" method="POST">
+                <div class="field">
+                    <label for="email">Work email</label>
+                    <input id="email" type="email" name="email" autocomplete="username" placeholder="you@clinic.com" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+            </form>
+
+            <div class="auth-demo">
+                demo — admin@clinic.com / admin1234<br>
+                demo — doctor@clinic.com / doctor1234<br>
+                demo — nurse@clinic.com / nurse1234
+            </div>
+            <div class="auth-foot"><a href="/portal/login" class="signout">Patient portal →</a></div>
+        </div>
+    </div>
+</body>
+
+</html>

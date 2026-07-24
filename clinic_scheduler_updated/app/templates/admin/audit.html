@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Compliance | MediSchedule{% endblock %}
+
+{% block header %}
+<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+    <span><i class="fas fa-shield-alt"></i> Compliance Log</span>
+    <a href="/schedule?role={{ role }}" style="font-size:0.8rem; color:#636e72; text-decoration:none;">
+        <i class="fas fa-arrow-left"></i> Back to Schedule
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #d63031;
+        --dark: #2d3436;
+        --bg: #f4f6f8;
+    }
+
+    .card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 0.85rem;
+    }
+
+    th {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 2px solid #eee;
+        color: #b2bec3;
+        text-transform: uppercase;
+    }
+
+    td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+        color: var(--dark);
+    }
+
+    .action {
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 4px;
+        display: inline-block;
+    }
+
+    .VIEW_CHART {
+        background: #dfe6e9;
+        color: #2d3436;
+    }
+
+    .NOTE_CREATED {
+        background: #a29bfe;
+        color: white;
+    }
+
+    .FAX_SENT {
+        background: #2b6a86;
+        color: white;
+    }
+</style>
+
+<div class="card">
+    <p style="color:#636e72; margin-top:0;">Showing last 100 system events (Immutable).</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td style="white-space:nowrap;">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td>
+                    {% if log.user %}
+                    {{ log.user.full_name }} <span style="font-size:0.75rem; color:#999;">({{ log.user.role
+                        }})</span>
+                    {% else %}
+                    System
+                    {% endif %}
+                </td>
+                <td><span class="action {{ log.action }}">{{ log.action }}</span></td>
+                <td>{{ log.target_resource }}</td>
+                <td style="color:#636e72;">{{ log.details }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No logs found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+</table>
+</div>
+{% endblock %}

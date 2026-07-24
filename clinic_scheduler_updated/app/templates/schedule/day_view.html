@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule | MediSchedule{% endblock %}
+
+{% block header %}
+Daily Schedule: {{ today.strftime('%A, %b %d') }}
+{% endblock %}
+
+{% block content %}
+<style>
+    /* Local Schedule Styles */
+    .schedule-grid {
+        display: flex;
+        gap: 20px;
+        overflow-x: auto;
+        padding-bottom: 20px;
+    }
+
+    .doc-column {
+        flex: 1;
+        min-width: 250px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    .doc-header {
+        padding: 15px;
+        background: #2d3436;
+        color: white;
+        border-radius: 8px 8px 0 0;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .time-slot {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+        height: 60px;
+        position: relative;
+        transition: 0.1s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+    }
+
+    .time-slot.available {
+        cursor: pointer;
+        background: white;
+        color: #b2bec3;
+    }
+
+    .time-slot.available:hover {
+        background: #e7eff3;
+        color: #2b6a86;
+    }
+
+    .time-slot.booked {
+        background: #eef4f7;
+        border-left: 4px solid #2b6a86;
+        color: #2d3436;
+        cursor: default;
+    }
+
+    .time-label {
+        position: absolute;
+        left: 5px;
+        top: 5px;
+        font-size: 0.7rem;
+        color: #ccc;
+    }
+
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        width: 400px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<div style="margin-bottom: 20px; text-align: right;">
+    <form action="/schedule/generate" method="POST" style="display:inline;">
+        <button
+            style="background:var(--primary); color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;">
+            <i class="fas fa-magic"></i> Generate Slots
+        </button>
+    </form>
+</div>
+
+<!-- Booking Mode Banner -->
+<div id="bookingBanner"
+    style="background:var(--primary); color:white; padding:15px; border-radius:6px; margin-bottom:20px; display:none; align-items:center; justify-content:space-between;">
+    <span>
+        <i class="fas fa-check-circle"></i>
+        <strong>Booking Mode:</strong> Scheduling appointment for <span id="bannerName"
+            style="text-decoration:underline;"></span>
+    </span>
+    <button onclick="clearBookingMode()"
+        style="background:rgba(255,255,255,0.2); border:none; color:white; cursor:pointer; padding:5px 10px; border-radius:4px;">Cancel</button>
+</div>
+
+<div class="schedule-grid">
+    {% for doctor_id, slots in grid.items() %}
+    <div class="doc-column">
+        {% set doc = doctors | selectattr("id", "equalto", doctor_id) | first %}
+        <div class="doc-header">{{ doc.full_name }}</div>
+
+        {% for slot in slots %}
+        {% if slot.is_booked and slot.appointment %}
+        {% set appt = slot.appointment %}
+        <div class="time-slot booked" id="appt-card-{{ appt.id }}" style="height:auto; min-height:85px; padding:10px; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; box-sizing:border-box; margin-bottom:5px;
+             {% if appt.status == 'arrived' %} border-left: 4px solid #2b6a86; background:#e8fbf7;
+             {% elif appt.status == 'completed' %} border-left: 4px solid #636e72; background:#f5f6fa;
+             {% elif appt.status == 'no-show' %} border-left: 4px solid #d63031; background:#fff5f5;
+             {% else %} border-left: 4px solid #2b6a86; background:#eef4f7; {% endif %}">
+            <span class="time-label">{{ slot.start_time.strftime('%H:%M') }}</span>
+            <div style="font-weight:600; font-size:0.8rem; margin-top:8px; color:#2d3436;">
+                {{ appt.patient.first_name }} {{ appt.patient.last_name }}
+            </div>
+            <div
+                style="font-size:0.75rem; color:#636e72; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; width:100%;">
+                {{ appt.reason }}</div>
+
+            <select onchange="updateAppointmentStatus({{ appt.id }}, this.value)"
+                style="margin-top:6px; font-size:0.7rem; padding:2px; border-radius:4px; border:1px solid #ccc; width:100%; cursor:pointer; background:white; color:#2d3436;">
+                <option value="scheduled" {% if appt.status=='scheduled' %}selected{% endif %}>Scheduled</option>
+                <option value="arrived" {% if appt.status=='arrived' %}selected{% endif %}>Arrived</option>
+                <option value="completed" {% if appt.status=='completed' %}selected{% endif %}>Completed</option>
+                <option value="no-show" {% if appt.status=='no-show' %}selected{% endif %}>No-Show</option>
+            </select>
+        </div>
+        {% elif slot.is_booked %}
+        <div class="time-slot booked">
+            <span class="time-label">{{ slot.start_time.strftime('%H:%M') }}</span>
+            <strong>Booked</strong>
+        </div>
+        {% else %}
+        <div class="time-slot available"
+            onclick="openBooking({{ slot.id }}, '{{ doc.full_name }}', '{{ slot.start_time }}')">
+            <span class="time-label">{{ slot.start_time.strftime('%H:%M') }}</span>
+            <span><i class="fas fa-plus"></i> Open</span>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:40px; text-align:center; width:100%;">
+        <p>No doctors or slots found for today.</p>
+        <p>Click "Generate Slots" to seed demo data.</p>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Booking Modal -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <h3>Book Appointment</h3>
+        <p id="modalDetails"></p>
+
+        <form action="/schedule/book" method="POST">
+            <input type="hidden" id="slotInput" name="slot_id">
+            <input type="hidden" id="refInput" name="referral_id">
+
+            <label>Patient ID (Check Inbox for ID)</label>
+            <input type="number" id="patInput" name="patient_id" required
+                style="width:100%; padding:8px; margin-bottom:10px; box-sizing:border-box;">
+
+            <label>Notes</label>
+            <input type="text" name="reason" placeholder="Consult"
+                style="width:100%; padding:8px; margin-bottom:20px; box-sizing:border-box;">
+
+            <button class="btn" style="width:100%;">Confirm Booking</button>
+            <button type="button" class="btn" onclick="closeModal()"
+                style="background:#ccc; margin-top:10px; width:100%;">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 1. Check URL Params for "Booking Mode"
+    const urlParams = new URLSearchParams(window.location.search);
+    const pId = urlParams.get('patient_id');
+    const rId = urlParams.get('referral_id');
+    const pName = urlParams.get('patient_name');
+
+    if (pId && pName) {
+        document.getElementById('bookingBanner').style.display = 'flex';
+        document.getElementById('bannerName').innerText = pName;
+        // Pre-fill hidden fields
+        document.getElementById('patInput').value = pId;
+        document.getElementById('patInput').readOnly = true; // Lock it
+        document.getElementById('patInput').style.background = '#eee';
+        if (rId) document.getElementById('refInput').value = rId;
+    }
+
+    function openBooking(id, doc, time) {
+        document.getElementById('bookingModal').style.display = 'flex';
+        document.getElementById('slotInput').value = id;
+        document.getElementById('modalDetails').innerText = doc + " at " + time;
+    }
+
+    function closeModal() {
+        document.getElementById('bookingModal').style.display = 'none';
+    }
+
+    function clearBookingMode() {
+        window.location.href = "/schedule";
+    }
+
+    async function updateAppointmentStatus(apptId, newStatus) {
+        const formData = new FormData();
+        formData.append("status", newStatus);
+
+        try {
+            const response = await fetch(`/schedule/status/${apptId}`, {
+                method: "POST",
+                body: formData
+            });
+            const result = await response.json();
+            if (result.status === "success") {
+                const card = document.getElementById(`appt-card-${apptId}`);
+                if (card) {
+                    if (newStatus === "arrived") {
+                        card.style.borderLeft = "4px solid #2b6a86";
+                        card.style.background = "#e8fbf7";
+                    } else if (newStatus === "completed") {
+                        card.style.borderLeft = "4px solid #636e72";
+                        card.style.background = "#f5f6fa";
+                    } else if (newStatus === "no-show") {
+                        card.style.borderLeft = "4px solid #d63031";
+                        card.style.background = "#fff5f5";
+                    } else {
+                        card.style.borderLeft = "4px solid #2b6a86";
+                        card.style.background = "#eef4f7";
+                    }
+                }
+            } else {
+                alert("Failed to update appointment status: " + (result.error || "Unknown error"));
+            }
+        } catch (error) {
+            console.error("Error updating status:", error);
+            alert("Error connecting to server.");
+        }
+    }
+</script>
+
+{% endblock %}

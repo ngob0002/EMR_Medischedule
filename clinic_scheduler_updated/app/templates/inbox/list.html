@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Inbox | MediSchedule{% endblock %}
+
+{% block header %}
+<div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+    <span><i class="fas fa-inbox"></i> Referral Hub</span>
+    <div>
+        <button class="btn" onclick="document.getElementById('uploadInput').click()"
+            style="padding:6px 12px; font-size:0.8rem;">
+            <i class="fas fa-plus"></i> Simulate Fax
+        </button>
+        <input type="file" id="uploadInput" hidden onchange="uploadFax(this)">
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #2b6a86;
+        --dark: #2d3436;
+        --gray: #dfe6e9;
+    }
+
+    .btn {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .inbox-grid {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 20px;
+        height: calc(100vh - 120px);
+    }
+
+    .list-panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        overflow-y: auto;
+    }
+
+    .preview-panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b2bec3;
+    }
+
+    .item {
+        padding: 15px;
+        border-bottom: 1px solid var(--gray);
+        cursor: pointer;
+        transition: 0.1s;
+    }
+
+    .item:hover {
+        background: #f0fdfa;
+        border-left: 4px solid var(--primary);
+    }
+
+    .item.active {
+        background: #e6fffa;
+        border-left: 4px solid var(--primary);
+    }
+
+    .item-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: #636e72;
+        margin-bottom: 5px;
+    }
+
+    .item-title {
+        font-weight: 600;
+        color: var(--dark);
+    }
+
+    .badge {
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+    }
+
+    .badge.new {
+        background: #ffeaa7;
+        color: #d35400;
+    }
+
+    .badge.fax {
+        background: #74b9ff;
+        color: #2b6a86;
+    }
+</style>
+
+<div class="inbox-grid">
+    <!-- List -->
+    <div class="list-panel">
+        {% for item in items %}
+        <div class="item" onclick="window.location.href='/inbox/{{ item.id }}/triage?role={{ role }}'">
+            <div class="item-meta">
+                <span>{{ item.received_at.strftime('%H:%M') }}</span>
+                <span class="badge {{ item.type }}">{{ item.type }}</span>
+            </div>
+            <div class="item-title">{{ item.sender }}</div>
+            <div style="font-size:0.8rem; color:#b2bec3; margin-top:5px;">
+                <span class="badge {{ item.status }}">{{ item.status }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div style="padding:20px; text-align:center; color:#ccc;">No new documents</div>
+        {% endfor %}
+    </div>
+
+    <!-- Preview (Placeholder) -->
+    <div class="preview-panel">
+        <div>
+            <i class="fas fa-file-pdf" style="font-size:3rem; margin-bottom:10px;"></i>
+            <p>Select a document to triage</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function uploadFax(input) {
+        if (!input.files[0]) return;
+
+        let formData = new FormData();
+        formData.append("file", input.files[0]);
+        formData.append("sender", "Dr. Simulated Fax");
+
+        try {
+            await fetch('/inbox/upload', { method: 'POST', body: formData });
+            window.location.reload();
+        } catch (e) {
+            alert("Error uploading");
+        }
+    }
+</script>
+{% endblock %}

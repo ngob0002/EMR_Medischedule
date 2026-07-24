@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MediSchedule{% endblock %}</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link href="/static/css/app.css" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand"><span class="dot"></span> MediSchedule</div>
+
+            <nav class="nav">
+                {% if role == 'admin' %}
+                <div class="nav-group">Clinic operations</div>
+                <a href="/inbox" class="nav-item"><i class="fas fa-inbox"></i> Referrals</a>
+                <a href="/schedule" class="nav-item"><i class="far fa-calendar-alt"></i> Schedule</a>
+                <a href="/chart/search" class="nav-item"><i class="fas fa-notes-medical"></i> Charts</a>
+                <a href="/billing" class="nav-item"><i class="fas fa-file-invoice-dollar"></i> Billing</a>
+                <a href="/admin/audit" class="nav-item"><i class="fas fa-shield-halved"></i> Audit trail</a>
+                {% elif role == 'doctor' or role == 'nurse' %}
+                <div class="nav-group">Provider suite</div>
+                <a href="/schedule" class="nav-item"><i class="far fa-calendar-alt"></i> Schedule</a>
+                <a href="/chart/search" class="nav-item"><i class="fas fa-notes-medical"></i> Charts</a>
+                <a href="/messages" class="nav-item"><i class="far fa-envelope"></i> Secure messages</a>
+                {% elif role == 'patient' %}
+                <div class="nav-group">My health</div>
+                <a href="/portal/dashboard" class="nav-item"><i class="fas fa-house"></i> Home</a>
+                <a href="/portal/book" class="nav-item"><i class="far fa-calendar-check"></i> Book a visit</a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-foot">
+                {% if role == 'patient' %}
+                <a href="/portal/logout" class="signout"><i class="fas fa-arrow-right-from-bracket"></i> Sign out</a>
+                {% elif role %}
+                <a href="/logout" class="signout"><i class="fas fa-arrow-right-from-bracket"></i> Sign out</a>
+                {% endif %}
+            </div>
+        </aside>
+
+        <div class="main">
+            <header class="topbar">
+                <div class="topbar-title">{% block header %}Dashboard{% endblock %}</div>
+                <div class="user-chip">
+                    <div class="who">
+                        <b>{% if patient %}{{ patient.first_name }} {{ patient.last_name }}{% else %}{{ (role or 'Guest')|capitalize }}{% endif %}</b>
+                        <span style="font-size:.72rem;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;">{{ role or 'Not signed in' }}</span>
+                    </div>
+                    <div class="avatar">{% if patient %}{{ patient.first_name[0] }}{% else %}{{ (role or 'G')[0]|upper }}{% endif %}</div>
+                </div>
+            </header>
+
+            <main class="content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>
