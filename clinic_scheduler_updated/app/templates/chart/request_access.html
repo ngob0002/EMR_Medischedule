@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Request Access | MediSchedule{% endblock %}
+
+{% block header %}Cross-Clinic Chart Access{% endblock %}
+
+{% block content %}
+<style>
+    .gate-card {
+        max-width: 520px;
+        margin: 40px auto;
+        background: white;
+        border: 1px solid #dfe6e9;
+        border-radius: 10px;
+        padding: 30px;
+        text-align: center;
+    }
+
+    .gate-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #eaf2f6;
+        color: var(--primary, #2b6a86);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        margin: 0 auto 16px;
+    }
+
+    .gate-btn {
+        margin-top: 20px;
+        padding: 12px 20px;
+        background: var(--primary, #2b6a86);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .gate-btn:disabled {
+        background: #b2bec3;
+        cursor: default;
+    }
+
+    textarea.gate-reason {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 14px;
+        padding: 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        resize: vertical;
+        font-family: inherit;
+    }
+</style>
+
+<div class="gate-card">
+    <div class="gate-icon"><i class="fas fa-lock"></i></div>
+    <h3 style="margin:0 0 6px;">{{ patient.last_name }}, {{ patient.first_name }} is registered at
+        {{ home_clinic.name if home_clinic else "another clinic" }}</h3>
+    <p style="color:#636e72; font-size:0.9rem;">
+        This chart belongs to a different clinic. You can request access &mdash; the patient will
+        see the request in their portal and decide whether to share their record with your clinic.
+    </p>
+
+    {% if pending_request %}
+    <div class="gate-btn" style="background:#dfe6e9; color:#2d3436;">
+        <i class="fas fa-hourglass-half"></i> Request sent &mdash; awaiting patient approval
+    </div>
+    {% else %}
+    <form method="POST" action="/consent/request/{{ patient.id }}">
+        <textarea name="reason" class="gate-reason" rows="3"
+            placeholder="Reason for access (e.g. shared referral, walk-in follow-up)..."></textarea>
+        <button type="submit" class="gate-btn"><i class="fas fa-paper-plane"></i> Request Access</button>
+    </form>
+    {% endif %}
+
+    <a href="/chart/search" style="display:block; margin-top:16px; color:#636e72; font-size:0.85rem;">
+        <i class="fas fa-arrow-left"></i> Back to search
+    </a>
+</div>
+{% endblock %}

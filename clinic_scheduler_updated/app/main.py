@@ -11,7 +11,9 @@ from app.db.session import Base, engine
 from app.models import auth  # noqa: F401
 from app.modules.billing import models as bill_models  # noqa: F401
 from app.modules.chart import models as chart_models  # noqa: F401
+from app.modules.clinic import models as clinic_models  # noqa: F401
 from app.modules.communication import models as communication_models  # noqa: F401
+from app.modules.consent import models as consent_models  # noqa: F401
 from app.modules.inbox import models as inbox_models  # noqa: F401
 from app.modules.patient import models as patient_models  # noqa: F401
 from app.modules.patient import referral_models  # noqa: F401
@@ -23,6 +25,7 @@ from app.modules.auth import router as auth_router
 from app.modules.billing import router as billing_router
 from app.modules.chart import router as chart_router
 from app.modules.communication import router as communication_router
+from app.modules.consent import router as consent_router
 from app.modules.inbox import router as inbox_router
 from app.modules.portal import router as portal_router
 from app.modules.schedule import router as schedule_router
@@ -45,6 +48,7 @@ app.include_router(admin_router.router)
 app.include_router(portal_router.router)
 app.include_router(communication_router.router)
 app.include_router(video_router.router)
+app.include_router(consent_router.router)
 
 
 # --- Auth failure handling --------------------------------------------------

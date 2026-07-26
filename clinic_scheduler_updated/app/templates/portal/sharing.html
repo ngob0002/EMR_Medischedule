@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}My Health | Record Sharing{% endblock %}
+
+{% block header %}<i class="fas fa-share-nodes"></i> Record Sharing{% endblock %}
+
+{% block content %}
+<style>
+    .share-card {
+        background: white;
+        border-radius: 12px;
+        padding: 22px 25px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+    }
+
+    .share-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .share-row:last-child {
+        border-bottom: none;
+    }
+
+    .btn-mini {
+        padding: 7px 14px;
+        border-radius: 6px;
+        border: none;
+        font-weight: 600;
+        font-size: 0.8rem;
+        cursor: pointer;
+        margin-left: 8px;
+    }
+
+    .btn-approve {
+        background: #1f7a5a;
+        color: white;
+    }
+
+    .btn-deny {
+        background: #eee;
+        color: #d63031;
+    }
+
+    .btn-revoke {
+        background: #fee2e2;
+        color: #b53225;
+    }
+
+    .status-pill {
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 10px;
+        text-transform: uppercase;
+    }
+
+    .status-active { background: #d1f5e8; color: #1f7a5a; }
+    .status-pending { background: #fff4d6; color: #92720a; }
+    .status-denied, .status-revoked { background: #eee; color: #888; }
+</style>
+
+<p style="color:#636e72; margin-top:0;">
+    Your home clinic is <strong>{{ home_clinic.name if home_clinic else "not yet assigned" }}</strong>.
+    Clinics below have asked to view your chart, or you've previously shared it with them.
+</p>
+
+<div class="share-card">
+    <div class="card-title" style="font-weight:600; margin-bottom:6px;">
+        <i class="fas fa-hourglass-half" style="color:#92720a;"></i> Pending requests
+    </div>
+    {% if pending %}
+    {% for g in pending %}
+    <div class="share-row">
+        <div>
+            <strong>{{ clinics[g.clinic_id].name if g.clinic_id in clinics else "Unknown clinic" }}</strong>
+            <div style="font-size:0.82rem; color:#636e72;">{{ g.reason or "No reason given" }} &middot; requested {{ g.created_at.strftime('%Y-%m-%d') }}</div>
+        </div>
+        <div>
+            <form method="POST" action="/consent/{{ g.id }}/approve" style="display:inline;">
+                <button class="btn-mini btn-approve">Allow</button>
+            </form>
+            <form method="POST" action="/consent/{{ g.id }}/deny" style="display:inline;">
+                <button class="btn-mini btn-deny">Deny</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">No pending requests.</div>
+    {% endif %}
+</div>
+
+<div class="share-card">
+    <div class="card-title" style="font-weight:600; margin-bottom:6px;">
+        <i class="fas fa-check-circle" style="color:#1f7a5a;"></i> Currently shared with
+    </div>
+    {% if active %}
+    {% for g in active %}
+    <div class="share-row">
+        <div>
+            <strong>{{ clinics[g.clinic_id].name if g.clinic_id in clinics else "Unknown clinic" }}</strong>
+            <div style="font-size:0.82rem; color:#636e72;">Expires {{ g.expires_at.strftime('%Y-%m-%d') if g.expires_at else "never" }}</div>
+        </div>
+        <form method="POST" action="/consent/{{ g.id }}/revoke">
+            <button class="btn-mini btn-revoke">Revoke</button>
+        </form>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">You haven't shared your record with any other clinic.</div>
+    {% endif %}
+</div>
+
+{% if history %}
+<div class="share-card">
+    <div class="card-title" style="font-weight:600; margin-bottom:6px;">
+        <i class="fas fa-clock-rotate-left" style="color:#b2bec3;"></i> History
+    </div>
+    {% for g in history %}
+    <div class="share-row">
+        <div>
+            <strong>{{ clinics[g.clinic_id].name if g.clinic_id in clinics else "Unknown clinic" }}</strong>
+            <div style="font-size:0.82rem; color:#636e72;">{{ (g.decided_at or g.created_at).strftime('%Y-%m-%d') }}</div>
+        </div>
+        <span class="status-pill status-{{ g.status }}">{{ g.status }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
