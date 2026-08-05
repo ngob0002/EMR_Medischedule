@@ -22,6 +22,8 @@ from app.core.audit import create_audit_log
 from app.core.deps import (PATIENT_COOKIE, clear_session_cookie,
                            get_current_patient, set_session_cookie)
 from app.db.session import get_db
+from app.modules.clinic.models import Clinic
+from app.modules.consent.models import GrantStatus, RecordAccessGrant
 from app.modules.patient.models import Patient
 
 router = APIRouter(prefix="/portal", tags=["Patient Portal"])
@@ -145,6 +147,27 @@ def process_booking(slot_id: int = Form(...), patient: Patient = Depends(get_cur
     create_audit_log(db, user_id=None, action="PATIENT_BOOKED",
                      details=f"Booked slot {slot_id}", patient_id=patient.id)
     return RedirectResponse(url="/portal/dashboard", status_code=303)
+
+
+@router.get("/sharing")
+def view_sharing(request: Request, patient: Patient = Depends(get_current_patient),
+                 db: Session = Depends(get_db)):
+    grants = (db.query(RecordAccessGrant)
+              .filter(RecordAccessGrant.patient_id == patient.id)
+              .order_by(RecordAccessGrant.created_at.desc()).all())
+
+    clinics = {c.id: c for c in db.query(Clinic).all()}
+    home_clinic = clinics.get(patient.home_clinic_id)
+
+    pending = [g for g in grants if g.status == GrantStatus.PENDING]
+    active = [g for g in grants if g.is_active]
+    history = [g for g in grants if g not in pending and g not in active]
+
+    return templates.TemplateResponse(request, "portal/sharing.html", {
+        "request": request, "patient": patient, "role": "patient",
+        "home_clinic": home_clinic, "clinics": clinics,
+        "pending": pending, "active": active, "history": history,
+    })
 
 
 @router.get("/logout")

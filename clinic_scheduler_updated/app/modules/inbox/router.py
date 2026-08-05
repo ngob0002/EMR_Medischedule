@@ -84,6 +84,7 @@ def process_triage(
     priority: str = Form(...),
     doctor_id: int = Form(None),
     notes: str = Form(""),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     try:
@@ -138,7 +139,8 @@ def process_triage(
                 address=address,
                 email=email,
                 chart_number=generated_chart_num,
-                referring_provider_id=ref_provider_id
+                referring_provider_id=ref_provider_id,
+                home_clinic_id=user.clinic_id,
             )
             db.add(patient)
             db.flush()

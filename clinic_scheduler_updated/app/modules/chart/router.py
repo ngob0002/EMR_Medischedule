@@ -20,6 +20,8 @@ from app.core.deps import get_current_user, require_clinical
 from app.db.session import get_db
 from app.models.auth import User
 from app.modules.chart import models
+from app.modules.clinic.models import Clinic
+from app.modules.consent.access import resolve_chart_access
 from app.modules.inbox.models import InboxItem
 from app.modules.patient.models import Patient
 from app.modules.patient.validator import validate_ohip
@@ -31,7 +33,15 @@ templates = Jinja2Templates(directory="app/templates")
 @router.get("/search")
 def search_charts(request: Request, query: str = "", user: User = Depends(get_current_user),
                   db: Session = Depends(get_db)):
+    # Free-text search is scoped to the user's own clinic (plus unassigned
+    # legacy records) so it can't be used to browse other clinics' rosters.
+    # A patient registered elsewhere is only found by an exact OHIP number,
+    # via the "Look up another clinic's patient" panel below.
     patients_query = db.query(Patient)
+    if user.clinic_id is not None:
+        patients_query = patients_query.filter(
+            (Patient.home_clinic_id == user.clinic_id) | (Patient.home_clinic_id.is_(None))
+        )
     if query:
         from sqlalchemy import String, cast
         q = f"%{query}%"
@@ -51,6 +61,28 @@ def search_charts(request: Request, query: str = "", user: User = Depends(get_cu
     })
 
 
+@router.get("/lookup-external")
+def lookup_external(ohip: str, user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    """Exact-match OHIP lookup across all clinics, for requesting access to a
+    chart the user's own clinic doesn't own. Returns identity only, never
+    chart contents."""
+    patient = db.query(Patient).filter(Patient.ohip_num == ohip.strip().upper()).first()
+    if not patient:
+        return {"found": False}
+
+    clinic = db.query(Clinic).filter(Clinic.id == patient.home_clinic_id).first() if patient.home_clinic_id else None
+    same_clinic = user.clinic_id is None or patient.home_clinic_id is None or user.clinic_id == patient.home_clinic_id
+    return {
+        "found": True,
+        "patient_id": patient.id,
+        "name": f"{patient.last_name}, {patient.first_name}",
+        "dob": patient.dob.isoformat() if patient.dob else None,
+        "home_clinic": clinic.name if clinic else "Unassigned",
+        "same_clinic": same_clinic,
+    }
+
+
 @router.get("/{id}")
 def view_chart(id: int, request: Request, user: User = Depends(get_current_user),
                db: Session = Depends(get_db)):
@@ -58,9 +90,22 @@ def view_chart(id: int, request: Request, user: User = Depends(get_current_user)
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
 
-    # Audit with the actual user who opened the chart.
-    create_audit_log(db, user_id=user.id, action="VIEW_CHART",
-                     details=f"Opened chart [role: {user.role}]", patient_id=id)
+    access = resolve_chart_access(db, user, patient)
+    if not access.allowed:
+        home_clinic = db.query(Clinic).filter(Clinic.id == patient.home_clinic_id).first()
+        return templates.TemplateResponse(request, "chart/request_access.html", {
+            "request": request, "patient": patient, "role": user.role,
+            "home_clinic": home_clinic, "pending_request": access.pending_request,
+        })
+
+    if access.grant:
+        create_audit_log(db, user_id=user.id, action="VIEW_CHART_CROSS_CLINIC",
+                         details=f"Opened chart via consent grant {access.grant.id} "
+                                 f"[role: {user.role}, clinic: {user.clinic_id}]", patient_id=id)
+    else:
+        # Audit with the actual user who opened the chart.
+        create_audit_log(db, user_id=user.id, action="VIEW_CHART",
+                         details=f"Opened chart [role: {user.role}]", patient_id=id)
 
     referral = (db.query(InboxItem)
                 .filter(InboxItem.patient_id == id)
@@ -75,6 +120,7 @@ def view_chart(id: int, request: Request, user: User = Depends(get_current_user)
     return templates.TemplateResponse(request, "chart/summary.html", {
         "request": request, "patient": patient, "referral": referral,
         "notes": notes, "ohip_validation": ohip_val, "role": user.role,
+        "cross_clinic_grant": access.grant,
     })
 
 

@@ -19,11 +19,15 @@ class User(Base):
     full_name = Column(String, nullable=False)
     role = Column(String, default=UserRole.PATIENT)
     is_active = Column(Boolean, default=True)
-    
+
     # Profile Details
     license_number = Column(String, nullable=True) # For Doctors (CPSO #)
     avatar_url = Column(String, nullable=True)
-    
+
+    # Home clinic. Null means "unscoped" (legacy/demo accounts) and keeps
+    # full chart access everywhere, matching pre-multi-clinic behaviour.
+    clinic_id = Column(Integer, ForeignKey("clinics.id"), nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class AuditLog(Base):

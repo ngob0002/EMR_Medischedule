@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, DateTime
+from sqlalchemy import Column, Integer, String, Date, DateTime, ForeignKey
 from app.db.session import Base
 from datetime import datetime
 
@@ -33,9 +33,13 @@ class Patient(Base):
     
     # Care Team
     primary_care_provider = Column(String, nullable=True) # Text name for GP (Legacy)
-    
+
     # Structured Referral Link
-    from sqlalchemy import ForeignKey
     referring_provider_id = Column(Integer, ForeignKey("referring_providers.id"), nullable=True)
-    
+
+    # The clinic that owns this chart. Null means unscoped/legacy: visible to
+    # any clinical user everywhere, same as before multi-clinic support.
+    # Other clinics need an active RecordAccessGrant (app.modules.consent) to view it.
+    home_clinic_id = Column(Integer, ForeignKey("clinics.id"), nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)

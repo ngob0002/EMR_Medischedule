@@ -1,6 +1,44 @@
-# Auth + design update
+# Cross-clinic record sharing + boot fixes
 
 ## What changed
+
+### The app couldn't actually start
+- `.gitignore` had a bare `db/` pattern, which also matched `app/db/` — so
+  `app/db/session.py` (the `Base`/`engine`/`SessionLocal`/`get_db` every
+  module imports) was never committed. Re-added the module and narrowed the
+  ignore rule so this can't happen again.
+- `requirements.txt` was missing `jinja2`, needed by every templated route.
+- `seed_users.py` didn't import `referral_models`, so `create_all` couldn't
+  resolve the `patients.referring_provider_id` foreign key.
+
+### Cross-clinic record sharing (patient-consented)
+Ontario's provincial EMR push is about letting a patient's record follow
+them between providers, with consent. This is the same idea scoped to what
+this app can actually own: multiple clinics on one instance, sharing charts
+by patient choice.
+
+- `app/modules/clinic/models.py` — `Clinic`, a home clinic each user/patient
+  belongs to (`User.clinic_id`, `Patient.home_clinic_id`, both nullable so
+  existing single-clinic data keeps working unscoped).
+- `app/modules/consent/` — `RecordAccessGrant` (pending/active/denied/revoked,
+  with an expiry) and `resolve_chart_access()`, the single place that decides
+  whether a chart is viewable: same clinic, or an active, unexpired grant.
+- `chart/router.py` — `/chart/{id}` now gates on that decision. Outside your
+  clinic with no grant, you get a "Request Access" screen instead of the
+  chart; free-text `/chart/search` is scoped to your own clinic; a new
+  `/chart/lookup-external?ohip=...` does an exact-match lookup across clinics
+  (identity only, never chart contents) so staff can find a patient to
+  request access to without browsing other clinics' rosters.
+- `/consent/request/{patient_id}` creates the pending request; the patient
+  decides from `/portal/sharing` (approve/deny pending requests, revoke
+  access they already granted). Every step is audit-logged, including
+  cross-clinic views (`VIEW_CHART_CROSS_CLINIC`) tagged with the grant that
+  authorized them.
+- `seed_users.py` now seeds two clinics and a cross-clinic demo patient so
+  the whole flow — request → portal approval → cross-clinic chart view →
+  revoke — is exercisable immediately after a fresh checkout.
+
+### Auth + design (previous pass)
 
 ### Authentication & authorization (the load-bearing fix)
 - `app/core/security.py` — PBKDF2 password hashing and HMAC-signed, expiring
@@ -34,17 +72,23 @@
 
 ## Run it
 ```
-pip install -r requirements.txt          # add: python-multipart if missing
-python seed_users.py                     # creates demo staff (dev only)
+pip install -r requirements.txt
+python seed_users.py                     # creates demo clinics/staff/patient (dev only)
 uvicorn app.main:app --reload
 ```
 Demo staff: admin@clinic.com / admin1234 · doctor@clinic.com / doctor1234 ·
-nurse@clinic.com / nurse1234
+nurse@clinic.com / nurse1234 (all at Riverside Family Health) ·
+doctor2@clinic.com / doctor1234 (Lakeside Medical Centre, for testing
+cross-clinic requests against the demo patient).
+Demo patient portal login: OHIP 1234567897 / DOB 1988-04-12.
 
 ## Still worth doing (from the review)
 - Alembic instead of `create_all` + the hand-rolled migrate scripts.
 - Verify the OHIP checksum against the Ministry spec (don't assume plain Luhn).
-- Second factor on patient login (OHIP + DOB alone is weak).
+- Second factor on patient login (OHIP + DOB alone is weak) — matters more
+  now that a login also lets someone approve sharing their record.
+- Notify the patient (email/SMS/portal badge) when a new access request
+  lands, instead of relying on them to check `/portal/sharing`.
 - Delete `app_legacy/`, the bundled `.venv/`, and the root debug scripts;
   add `.gitignore`.
 - Pin `requirements.txt` versions.

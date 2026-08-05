@@ -128,7 +128,52 @@
             <i class="fas fa-search"></i> Search
         </button>
     </form>
+    <p style="font-size:0.78rem; color:#a0aec0; margin:10px 0 0;">
+        Results are limited to your clinic's own patients.
+    </p>
 </div>
+
+<div class="search-card">
+    <h3 style="margin-top:0; color:#2d3436; text-transform:none; font-size:1rem; letter-spacing:0; font-weight:600;">
+        <i class="fas fa-share-nodes" style="color:var(--primary); margin-right:8px;"></i> Look up a patient registered at another clinic
+    </h3>
+    <div class="form-group">
+        <input type="text" id="externalOhip" class="form-control" placeholder="Exact Ministry Health Card Number (OHIP)...">
+        <button type="button" class="btn-search" onclick="lookupExternal()"><i class="fas fa-magnifying-glass"></i> Look up</button>
+    </div>
+    <div id="externalResult" style="margin-top:14px;"></div>
+</div>
+
+<script>
+    async function lookupExternal() {
+        const ohip = document.getElementById('externalOhip').value.trim();
+        const box = document.getElementById('externalResult');
+        if (!ohip) return;
+
+        box.innerHTML = 'Looking up...';
+        const res = await fetch('/chart/lookup-external?ohip=' + encodeURIComponent(ohip));
+        const data = await res.json();
+
+        if (!data.found) {
+            box.innerHTML = '<span style="color:#a0aec0;">No patient found with that health card number.</span>';
+            return;
+        }
+        if (data.same_clinic) {
+            box.innerHTML = `<a href="/chart/${data.patient_id}?role={{ role }}" class="chart-action-btn">Open Chart</a>`;
+            return;
+        }
+        box.innerHTML = `
+            <div style="padding:12px; border:1px solid #dfe6e9; border-radius:6px; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>${data.name}</strong><br>
+                    <span style="font-size:0.8rem; color:#636e72;">DOB: ${data.dob || 'N/A'} &middot; Registered at ${data.home_clinic}</span>
+                </div>
+                <a href="/chart/${data.patient_id}?role={{ role }}" class="chart-action-btn">
+                    <i class="fas fa-user-lock"></i> View / Request Access
+                </a>
+            </div>`;
+    }
+</script>
 
 <div class="search-card" style="padding: 0; overflow: hidden;">
     <table class="patients-table">

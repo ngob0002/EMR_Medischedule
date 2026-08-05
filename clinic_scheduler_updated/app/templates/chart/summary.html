@@ -180,6 +180,15 @@
             style="text-decoration: none; color: #636e72;"><i class="fas fa-times"></i> Close Chart</a>
     </div>
 
+    {% if cross_clinic_grant %}
+    <div style="background:#fff8e1; border-bottom:1px solid #f0d98c; padding:10px 20px; font-size:0.85rem; color:#7a5c00; display:flex; align-items:center; gap:8px;">
+        <i class="fas fa-user-shield"></i>
+        Viewing via patient-consented cross-clinic access
+        {% if cross_clinic_grant.expires_at %}&mdash; expires {{ cross_clinic_grant.expires_at.strftime('%Y-%m-%d') }}{% endif %}.
+        This record belongs to another clinic; the patient can revoke access anytime.
+    </div>
+    {% endif %}
+
     <div class="chart-grid">
         <!-- LEFT: Summary -->
         <div class="panel-left">
